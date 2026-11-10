@@ -1,0 +1,23 @@
+import { ClockWidget } from "../examples/ClockWidget";
+import { WelcomeWidget } from "../examples/WelcomeWidget";
+import { SystemMonitorWidget } from "../examples/SystemMonitorWidget";
+import { BluetoothDevicesWidget } from "../examples/BluetoothDevicesWidget";
+import { VolumeWidget } from "../examples/VolumeWidget";
+import type { WidgetDefinition, WidgetInstance, WidgetType } from "../types/widget.types";
+
+export const widgetRegistry: Record<WidgetType, WidgetDefinition> = {
+  clock: { id: "clock", displayName: "Clock", description: "Local time, date, and month calendar.", icon: "clock", version: "1.0.0", defaultWidth: 2, defaultHeight: 1, minimumWidth: 2, minimumHeight: 1, defaultSize: "large", createDefaultConfiguration: () => ({ kind: "clock", timeFormat: "24h" }), Component: ClockWidget },
+  welcome: { id: "welcome", displayName: "Welcome", description: "A personal note with an editable title and subtitle.", icon: "sparkles", version: "1.0.0", defaultWidth: 2, defaultHeight: 1, minimumWidth: 1, minimumHeight: 1, defaultSize: "medium", createDefaultConfiguration: () => ({ kind: "welcome", title: "Good to see you.", subtitle: "Your space is ready whenever you are." }), Component: WelcomeWidget },
+  "system-monitor": { id: "system-monitor", displayName: "System Monitor", description: "Live CPU, GPU, memory, network, and battery usage.", icon: "layout", version: "1.0.0", defaultWidth: 2, defaultHeight: 1, minimumWidth: 2, minimumHeight: 1, defaultSize: "large", createDefaultConfiguration: () => ({ kind: "system-monitor" }), Component: SystemMonitorWidget },
+  "bluetooth-devices": { id: "bluetooth-devices", displayName: "Bluetooth Devices", description: "Connected Bluetooth devices and reported battery levels.", icon: "bluetooth", version: "1.0.0", defaultWidth: 2, defaultHeight: 2, minimumWidth: 1, minimumHeight: 1, defaultSize: "large", createDefaultConfiguration: () => ({ kind: "bluetooth-devices", showUnknownBattery: true }), Component: BluetoothDevicesWidget },
+  volume: { id: "volume", displayName: "Volume", description: "Choose an audio output and control its volume and mute state.", icon: "volume", version: "1.0.0", defaultWidth: 2, defaultHeight: 1, minimumWidth: 1, minimumHeight: 1, defaultSize: "medium", createDefaultConfiguration: () => ({ kind: "volume" }), Component: VolumeWidget },
+};
+
+export function createWidgetInstance(type: WidgetType): WidgetInstance {
+  const definition = widgetRegistry[type];
+  return { id: `${type}-${crypto.randomUUID()}`, type, visible: true, size: definition.defaultSize, configuration: definition.createDefaultConfiguration() };
+}
+
+export function createDefaultWidgets(): WidgetInstance[] {
+  return [createWidgetInstance("clock"), createWidgetInstance("welcome")];
+}

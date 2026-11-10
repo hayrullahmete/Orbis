@@ -1,0 +1,24 @@
+[package]
+name = "orbis"
+version = "0.1.0"
+description = "A modular Windows desktop dashboard"
+authors = ["Orbis"]
+edition = "2021"
+
+[lib]
+name = "orbis_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-ico"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri-plugin-store = "2"
+tauri-plugin-window-state = "2"
+tauri-plugin-autostart = "2"
+sysinfo = "0.30.13"
+windows-collections = "0.3.2"
+windows = { version = "0.62.2", features = ["Win32_System_Performance", "Win32_System_Power", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_Devices_FunctionDiscovery", "Win32_UI_Shell_PropertiesSystem", "Devices_Bluetooth", "Devices_Bluetooth_GenericAttributeProfile", "Devices_Enumeration", "Storage_Streams", "Foundation", "Foundation_Collections"] }
