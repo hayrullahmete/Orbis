@@ -13,6 +13,11 @@ export const widgetRegistry: Record<WidgetType, WidgetDefinition> = {
   volume: { id: "volume", displayName: "Volume", description: "Choose an audio output and control its volume and mute state.", icon: "volume", version: "1.0.0", defaultWidth: 2, defaultHeight: 1, minimumWidth: 1, minimumHeight: 1, defaultSize: "medium", createDefaultConfiguration: () => ({ kind: "volume" }), Component: VolumeWidget },
 };
 
+/** Widgets whose component renders a form while `isConfiguring` is set. */
+export function hasConfigurationForm(type: WidgetType): boolean {
+  return type === "clock" || type === "welcome";
+}
+
 export function createWidgetInstance(type: WidgetType): WidgetInstance {
   const definition = widgetRegistry[type];
   return { id: `${type}-${crypto.randomUUID()}`, type, visible: true, size: definition.defaultSize, configuration: definition.createDefaultConfiguration() };
