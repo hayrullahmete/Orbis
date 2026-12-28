@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { DashboardGrid } from "../components/layout/DashboardGrid";
+import { DockBar } from "../components/layout/DockBar";
 import { SettingsPanel } from "../components/layout/SettingsPanel";
 import { Icon } from "../components/common/Icon";
 import { loadSettings, normalizeSettings, saveSettings } from "../services/settings/settings.service";
-import { listenForTrayActions, setAutostart, setNativeTheme, setTaskbarVisible, setWindowLayer } from "../services/window/window.service";
+import { listenForTrayActions, setAutostart, setDockMode, setNativeTheme, setTaskbarVisible, setWindowLayer } from "../services/window/window.service";
 import { createDefaultWidgets, createWidgetInstance } from "../widgets/registry/widgetRegistry";
 import type { AppSettings, WidgetType, WindowLayer } from "../widgets/types/widget.types";
 
@@ -27,6 +28,10 @@ export default function App() {
       } catch (error) {
         console.error("Could not restore the saved window layer.", error);
         setSettings((current) => ({ ...current, windowLayer: "normal" }));
+      }
+      if (restored.dockToTop) {
+        try { await setDockMode(true); }
+        catch (error) { console.error("Could not restore the docked window.", error); setSettings((current) => ({ ...current, dockToTop: false })); }
       }
       try { await setTaskbarVisible(restored.showInTaskbar); }
       catch (error) { console.error("Could not restore taskbar visibility.", error); setSettings((current) => ({ ...current, showInTaskbar: true })); }
@@ -56,6 +61,10 @@ export default function App() {
     root.style.setProperty("--widget-radius", `${settings.borderRadius}px`);
     if (isTauri()) void setNativeTheme(settings.theme).catch((error: unknown) => console.error("Could not change the native theme.", error));
   }, [settings.theme, settings.dashboardBackground, settings.widgetOpacity, settings.borderRadius, ready]);
+
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-docked", settings.dockToTop);
+  }, [settings.dockToTop]);
 
   useEffect(() => {
     if (!ready) return;
@@ -96,6 +105,17 @@ export default function App() {
     }
   }
 
+  async function handleDockChange(dockToTop: boolean) {
+    try {
+      if (isTauri()) await setDockMode(dockToTop);
+      setSettings((current) => ({ ...current, dockToTop }));
+      if (dockToTop) setSettingsOpen(false);
+    } catch (error) {
+      console.error("Could not change the docked window mode.", error);
+      setNotice("Docking could not be changed.");
+    }
+  }
+
   function handleSettingsChange(next: AppSettings) {
     if (next.showInTaskbar !== settings.showInTaskbar && isTauri()) {
       void setTaskbarVisible(next.showInTaskbar).then(() => setSettings(next)).catch((error: unknown) => {
@@ -131,6 +151,15 @@ export default function App() {
     catch (error) { console.error("Could not close the Orbis window.", error); }
   }
 
+  const overlays = <>
+    {settingsOpen && <SettingsPanel settings={settings} onChange={handleSettingsChange} onLayerChange={(layer) => void handleLayerChange(layer)} onDockChange={(enabled) => void handleDockChange(enabled)} onAutostartChange={(enabled) => void handleAutostartChange(enabled)} onAddWidget={addWidget} onResetLayout={resetLayout} onClose={() => setSettingsOpen(false)} />}
+    {notice && <div className="toast" role="status">{notice}<button aria-label="Dismiss" onClick={() => setNotice(null)}><Icon name="close" /></button></div>}
+  </>;
+
+  if (settings.dockToTop) {
+    return <DockBar widgets={settings.widgets} settingsOpen={settingsOpen} onSettingsOpenChange={setSettingsOpen} onChange={(widgets) => setSettings((current) => ({ ...current, widgets }))}>{overlays}</DockBar>;
+  }
+
   return <main className="window-shell">
     <header className="topbar">
       <div className="drag-region" data-tauri-drag-region>
@@ -145,10 +174,9 @@ export default function App() {
       </div>
     </header>
 
-    <section className="dashboard-main">
+    <div className="dashboard-scroll"><section className="dashboard-main">
       <DashboardGrid widgets={settings.widgets} columns={settings.columns} onChange={(widgets) => setSettings((current) => ({ ...current, widgets }))} onRemove={(id) => setSettings((current) => ({ ...current, widgets: current.widgets.filter((widget) => widget.id !== id) }))} />
-    </section>
-    {settingsOpen && <SettingsPanel settings={settings} onChange={handleSettingsChange} onLayerChange={(layer) => void handleLayerChange(layer)} onAutostartChange={(enabled) => void handleAutostartChange(enabled)} onAddWidget={addWidget} onResetLayout={resetLayout} onClose={() => setSettingsOpen(false)} />}
-    {notice && <div className="toast" role="status">{notice}<button aria-label="Dismiss" onClick={() => setNotice(null)}><Icon name="close" /></button></div>}
+    </section></div>
+    {overlays}
   </main>;
 }

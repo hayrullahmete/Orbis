@@ -20,11 +20,27 @@ If PowerShell cannot find Cargo, add `%USERPROFILE%\.cargo\bin` to PATH and open
 
 ## Current features
 
-- Clock and Welcome widgets with per-widget configuration, sizing, visibility, ordering, and persistence
+- Clock, Welcome, System Monitor, Bluetooth Devices, and Volume widgets
+- Widget sizing, visibility, ordering, and persistence, with configuration where a widget supports it
+- Dashboard layouts from one to four columns
 - Light, Dark, and System themes; widget opacity, dashboard background, and corner radius controls
-- Normal, Always on Top, and Always on Bottom window modes
+- Normal, Always on Top, and Always on Bottom window modes, also applied in dock mode
+- Optional dock mode: a slim bar of widget tabs at the top of the screen that expands on hover
+- Single instance: starting Orbis again brings the running window forward
 - System tray actions, close-to-tray behavior, and optional Windows startup
 - Persistent dashboard settings and native window size/position restoration
+
+## Dock mode
+
+Turn on **Settings → Window → Dock to top of screen**. Orbis shrinks to a bar at the top of the current monitor, with one tab per visible widget. Hover over a tab to open its widget below the bar; move the pointer away to close it. Turning the option off restores the previous window size and position.
+
+**Settings → Window → Window layering** (also in the tray menu) controls how the bar stacks:
+
+- **Always on top**: stays above other windows, including full-screen apps.
+- **Normal** (default): other windows and full-screen apps can cover it. Use **Show Dashboard** in the tray menu, or start Orbis again, to bring it forward.
+- **Always on bottom**: stays behind other windows.
+
+In every mode, an open widget panel is raised temporarily and returns to the chosen layer when it closes.
 
 ## Windows installer
 

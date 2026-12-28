@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Icon } from "../common/Icon";
-import { widgetRegistry } from "../../widgets/registry/widgetRegistry";
+import { hasConfigurationForm, widgetRegistry } from "../../widgets/registry/widgetRegistry";
 import type { WidgetConfiguration, WidgetInstance, WidgetSize } from "../../widgets/types/widget.types";
 
 type Props = {
@@ -31,7 +31,7 @@ export function DashboardGrid({ widgets, columns, onChange, onRemove }: Props) {
     setDraggingId(null);
   }
 
-  return <section className="dashboard-grid" style={{ "--dashboard-columns": columns } as React.CSSProperties} aria-label="Dashboard widgets">
+  return <section className="dashboard-grid" data-columns={columns} style={{ "--dashboard-columns": columns } as React.CSSProperties} aria-label="Dashboard widgets">
     {visibleWidgets.map((widget) => {
       const definition = widgetRegistry[widget.type];
       const Widget = definition.Component;
@@ -53,7 +53,7 @@ export function DashboardGrid({ widgets, columns, onChange, onRemove }: Props) {
             {widget.type !== "clock" && <select className="size-select" aria-label={`${definition.displayName} size`} value={widget.size} onChange={(event) => updateWidget(widget.id, { size: event.target.value as WidgetSize })}>
               <option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option>
             </select>}
-            {(widget.type === "clock" || widget.type === "welcome") && <button className={`icon-button${configuringId === widget.id ? " is-active" : ""}`} aria-label={`Configure ${definition.displayName}`} title="Configure" onClick={() => setConfiguringId(configuringId === widget.id ? null : widget.id)}><Icon name="edit" /></button>}
+            {hasConfigurationForm(widget.type) && <button className={`icon-button${configuringId === widget.id ? " is-active" : ""}`} aria-label={`Configure ${definition.displayName}`} title="Configure" onClick={() => setConfiguringId(configuringId === widget.id ? null : widget.id)}><Icon name="edit" /></button>}
             <button className="icon-button" aria-label={`Remove ${definition.displayName}`} title="Remove widget" onClick={() => onRemove(widget.id)}><Icon name="close" /></button>
           </div>
         </header>

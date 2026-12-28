@@ -1,10 +1,10 @@
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{Emitter, Manager, State, WebviewWindow};
+use tauri::{Emitter, LogicalSize, Manager, PhysicalPosition, PhysicalSize, State, WebviewWindow};
 use tauri_plugin_store::StoreExt;
 use tauri_plugin_window_state::StateFlags;
 use sysinfo::{Networks, System};
@@ -469,13 +469,34 @@ fn unsubscribe_bluetooth_monitor(state: State<'_, BluetoothMonitorState>) {
     }
 }
 
+/// While another app is in front, Windows can report success yet drop a topmost request unless
+/// the window was explicitly made non-topmost first. Tao skips that call when its flag is already off.
+#[cfg(windows)]
+fn ensure_topmost(window: &WebviewWindow) -> Result<(), String> {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{SetWindowPos, HWND_NOTOPMOST, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE};
+    let handle = HWND(window.hwnd().map_err(|error| error.to_string())?.0);
+    for order in [HWND_NOTOPMOST, HWND_TOPMOST] {
+        unsafe { SetWindowPos(handle, Some(order), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) }.map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn ensure_topmost(_window: &WebviewWindow) -> Result<(), String> { Ok(()) }
+
 fn apply_layer(window: &WebviewWindow, layer: WindowLayer) -> Result<(), String> {
+    // An open dock panel must not unfold behind other windows; the chosen layer stays in LayerState.
+    let layer = if window.state::<DockState>().raised.load(Ordering::SeqCst) { WindowLayer::Top } else { layer };
     // Clear both flags first so the two native stacking modes can never overlap.
     window.set_always_on_top(false).map_err(|error| error.to_string())?;
     window.set_always_on_bottom(false).map_err(|error| error.to_string())?;
     match layer {
         WindowLayer::Normal => Ok(()),
-        WindowLayer::Top => window.set_always_on_top(true).map_err(|error| error.to_string()),
+        WindowLayer::Top => {
+            window.set_always_on_top(true).map_err(|error| error.to_string())?;
+            ensure_topmost(window)
+        }
         WindowLayer::Bottom => window.set_always_on_bottom(true).map_err(|error| error.to_string()),
     }
 }
@@ -496,9 +517,107 @@ fn set_window_layer(app: tauri::AppHandle, window: WebviewWindow, state: State<'
     Ok(())
 }
 
+// Keep in sync with tauri.conf.json.
+const DEFAULT_SIZE: (f64, f64) = (1100.0, 760.0);
+const MINIMUM_SIZE: (f64, f64) = (720.0, 520.0);
+const DOCK_WIDTH: f64 = 720.0;
+const DOCK_BAR_HEIGHT: f64 = 40.0;
+
+#[derive(Default)]
+struct DockState { docked: AtomicBool, raised: AtomicBool }
+
+/// Window geometry from before docking, in physical pixels.
+#[derive(serde::Deserialize, serde::Serialize)]
+struct UndockedBounds { x: i32, y: i32, width: u32, height: u32 }
+
+fn place_dock(window: &WebviewWindow, height: f64) -> tauri::Result<()> {
+    let Some(monitor) = window.current_monitor()?.or(window.primary_monitor()?) else { return Ok(()) };
+    let (origin, area, scale) = (monitor.position(), monitor.size(), monitor.scale_factor());
+    let width = ((DOCK_WIDTH * scale).round() as u32).min(area.width);
+    let height = ((height.max(1.0) * scale).ceil() as u32).min(area.height);
+    window.set_size(PhysicalSize::new(width, height))?;
+    let outer_width = window.outer_size()?.width as i32;
+    let position = PhysicalPosition::new(origin.x + (area.width as i32 - outer_width) / 2, origin.y);
+    if window.outer_position()? != position { window.set_position(position)?; }
+    Ok(())
+}
+
+fn remember_bounds(window: &WebviewWindow) -> Result<(), String> {
+    if window.is_maximized().map_err(|e| e.to_string())? { window.unmaximize().map_err(|e| e.to_string())?; }
+    let position = window.outer_position().map_err(|e| e.to_string())?;
+    let size = window.inner_size().map_err(|e| e.to_string())?;
+    let bounds = UndockedBounds { x: position.x, y: position.y, width: size.width, height: size.height };
+    let store = window.app_handle().store("settings.json").map_err(|e| e.to_string())?;
+    store.set("undockedBounds", serde_json::to_value(bounds).map_err(|e| e.to_string())?);
+    store.save().map_err(|e| e.to_string())
+}
+
+fn restore_bounds(window: &WebviewWindow) -> tauri::Result<()> {
+    window.set_resizable(true)?;
+    window.set_shadow(true)?;
+    window.set_min_size(Some(LogicalSize::new(MINIMUM_SIZE.0, MINIMUM_SIZE.1)))?;
+    let bounds = window.app_handle().store("settings.json").ok()
+        .and_then(|store| store.get("undockedBounds"))
+        .and_then(|value| serde_json::from_value::<UndockedBounds>(value).ok());
+    if let Some(bounds) = bounds {
+        // Only reuse the position while the title bar would still land on a connected monitor.
+        let (x, y) = (i64::from(bounds.x) + i64::from(bounds.width / 2), i64::from(bounds.y) + 20);
+        let on_screen = window.available_monitors()?.iter().any(|monitor| {
+            let (left, top) = (i64::from(monitor.position().x), i64::from(monitor.position().y));
+            x >= left && x < left + i64::from(monitor.size().width) && y >= top && y < top + i64::from(monitor.size().height)
+        });
+        if on_screen {
+            window.set_position(PhysicalPosition::new(bounds.x, bounds.y))?;
+            return window.set_size(PhysicalSize::new(bounds.width, bounds.height));
+        }
+    }
+    window.set_size(LogicalSize::new(DEFAULT_SIZE.0, DEFAULT_SIZE.1))?;
+    window.center()
+}
+
+fn dock_window(window: &WebviewWindow) -> tauri::Result<()> {
+    window.set_min_size(None::<LogicalSize<f64>>)?;
+    window.set_resizable(false)?;
+    // The shadow adds invisible borders around the window that would swallow clicks next to the bar.
+    window.set_shadow(false)?;
+    place_dock(window, DOCK_BAR_HEIGHT)
+}
+
+#[tauri::command]
+fn set_dock_mode(window: WebviewWindow, dock: State<'_, DockState>, layer: State<'_, LayerState>, enabled: bool) -> Result<(), String> {
+    if dock.docked.load(Ordering::SeqCst) == enabled { return Ok(()); }
+    dock.raised.store(false, Ordering::SeqCst);
+    let layer = *layer.0.lock().map_err(|error| error.to_string())?;
+    if enabled { remember_bounds(&window)?; }
+    dock.docked.store(enabled, Ordering::SeqCst);
+    let changed = if enabled { dock_window(&window) } else { restore_bounds(&window) };
+    if let Err(error) = changed.map_err(|error| error.to_string()).and_then(|()| apply_layer(&window, layer)) {
+        dock.docked.store(!enabled, Ordering::SeqCst);
+        let _ = if enabled { restore_bounds(&window) } else { dock_window(&window) };
+        let _ = apply_layer(&window, layer);
+        return Err(error);
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn set_dock_height(window: WebviewWindow, dock: State<'_, DockState>, height: f64) -> Result<(), String> {
+    if !dock.docked.load(Ordering::SeqCst) { return Ok(()); }
+    place_dock(&window, height).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn set_dock_raised(window: WebviewWindow, dock: State<'_, DockState>, layer: State<'_, LayerState>, raised: bool) -> Result<(), String> {
+    let raised = raised && dock.docked.load(Ordering::SeqCst);
+    if dock.raised.swap(raised, Ordering::SeqCst) == raised { return Ok(()); }
+    let layer = *layer.0.lock().map_err(|error| error.to_string())?;
+    apply_layer(&window, layer)
+}
+
 fn focus_dashboard(app: &tauri::AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
+        let _ = window.unminimize();
         let _ = window.set_focus();
     }
 }
@@ -568,12 +687,15 @@ fn build_tray(app: &tauri::App) -> tauri::Result<()> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // Must be the first plugin so a second launch exits before anything else starts.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| focus_dashboard(app)))
         .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_window_state::Builder::default().with_state_flags(StateFlags::SIZE | StateFlags::POSITION).build())
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
         .manage(LayerState(Mutex::new(WindowLayer::Normal)))
+        .manage(DockState::default())
         .manage(BluetoothMonitorState(Arc::new(AtomicUsize::new(0))))
-        .invoke_handler(tauri::generate_handler![set_window_layer, subscribe_bluetooth_monitor, unsubscribe_bluetooth_monitor, get_audio_snapshot, set_audio_volume, set_audio_muted, set_default_audio_output])
+        .invoke_handler(tauri::generate_handler![set_window_layer, set_dock_mode, set_dock_height, set_dock_raised, subscribe_bluetooth_monitor, unsubscribe_bluetooth_monitor, get_audio_snapshot, set_audio_volume, set_audio_muted, set_default_audio_output])
         .setup(|app| {
             build_tray(app)?;
             start_system_metrics(app.handle().clone());
@@ -582,6 +704,14 @@ pub fn run() {
             let window = app.get_webview_window("main").expect("main Orbis window is configured");
             let store = app.store("settings.json")?;
             if let Some(settings) = store.get("settings") {
+                if settings.get("dockToTop").and_then(serde_json::Value::as_bool) == Some(true) {
+                    let dock = app.state::<DockState>();
+                    dock.docked.store(true, Ordering::SeqCst);
+                    if let Err(error) = dock_window(&window) {
+                        dock.docked.store(false, Ordering::SeqCst);
+                        eprintln!("Could not dock the window at startup: {error}");
+                    }
+                }
                 if let Some(layer) = settings.get("windowLayer").and_then(serde_json::Value::as_str) {
                     let selected = match layer { "top" => WindowLayer::Top, "bottom" => WindowLayer::Bottom, _ => WindowLayer::Normal };
                     if apply_layer(&window, selected).is_ok() {
