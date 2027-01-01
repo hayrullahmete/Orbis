@@ -23,7 +23,7 @@ There are no tests, linter or formatter. Verify with the type-check, `cargo chec
 
 - `src/app/App.tsx`: owns all `AppSettings` state, startup restore, debounced save, title bar
 - `src/components/layout/`: `DashboardGrid` (cards, reorder, size), `SettingsPanel` (drawer), `DockBar` (replaces the grid when `dockToTop` is on)
-- `src/components/common/Icon.tsx`: all inline SVG icons
+- `src/components/common/`: `Icon` (all inline SVG icons), `Slider`, `Meter`
 - `src/services/`: settings load/normalize/save; native window wrappers
 - `src/widgets/`: `types/widget.types.ts` (all shared types), `registry/widgetRegistry.ts`, `examples/` (the real widgets, despite the name)
 - `src/styles.css`: all styles
@@ -37,7 +37,8 @@ There are no tests, linter or formatter. Verify with the type-check, `cargo chec
 4. `settings.service.ts`: add the type to the check in `validWidget` and a branch in `validConfiguration`. **TypeScript does not catch this omission**: the widget works until restart, then is dropped on load.
 5. If it has an `isConfiguring` form, add the type to `hasConfigurationForm` in `widgetRegistry.ts`.
    Check the widget in both the grid and the dock.
-6. Native data: see INFRASTRUCTURE.md.
+6. Give the type a `--tile` and `--hue` for the Colored theme in `styles.css` (see UI.md).
+7. Native data: see INFRASTRUCTURE.md.
 
 ## Conventions
 

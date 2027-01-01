@@ -23,7 +23,7 @@ If PowerShell cannot find Cargo, add `%USERPROFILE%\.cargo\bin` to PATH and open
 - Clock, Welcome, System Monitor, Bluetooth Devices, and Volume widgets
 - Widget sizing, visibility, ordering, and persistence, with configuration where a widget supports it
 - Dashboard layouts from one to four columns
-- Light, Dark, and System themes; widget opacity, dashboard background, and corner radius controls
+- Dark (default), Normal, and Colored themes; widget opacity, dashboard background, and corner radius controls
 - Normal, Always on Top, and Always on Bottom window modes, also applied in dock mode
 - Optional dock mode: a slim bar of widget tabs at the top of the screen that expands on hover
 - Single instance: starting Orbis again brings the running window forward

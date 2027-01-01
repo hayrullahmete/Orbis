@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { Meter } from "../../components/common/Meter";
 import type { BluetoothSnapshot, WidgetViewProps } from "../types/widget.types";
 
 const emptySnapshot: BluetoothSnapshot = { available: false, devices: [] };
 
-export function BluetoothDevicesWidget({ configuration, onConfigurationChange }: WidgetViewProps) {
+export function BluetoothDevicesWidget({ configuration, isConfiguring, onConfigurationChange }: WidgetViewProps) {
   const [snapshot, setSnapshot] = useState<BluetoothSnapshot | null>(null);
   const showUnknownBattery = configuration.kind === "bluetooth-devices" ? configuration.showUnknownBattery : true;
 
@@ -45,27 +46,28 @@ export function BluetoothDevicesWidget({ configuration, onConfigurationChange }:
   const devices = (snapshot?.devices ?? []).filter((device) => showUnknownBattery || device.batteryPercent !== null);
 
   return <div className="bluetooth-widget">
-    <label className="bluetooth-preference">
+    {isConfiguring && <label className="bluetooth-preference">
       <span>Show devices without battery data</span>
       <input
         type="checkbox"
+        className="switch"
         checked={showUnknownBattery}
         onChange={(event) => onConfigurationChange({ kind: "bluetooth-devices", showUnknownBattery: event.target.checked })}
       />
-    </label>
+    </label>}
 
     {snapshot === null && <p className="bluetooth-empty">Looking for connected devices…</p>}
     {snapshot?.available === false && <p className="bluetooth-empty">Bluetooth device information is unavailable.</p>}
-    {snapshot?.available && devices.length === 0 && <p className="bluetooth-empty">{snapshot.devices.length > 0 ? "No devices with battery data. Enable the option above to show them by name." : "No connected Bluetooth devices to show."}</p>}
+    {snapshot?.available && devices.length === 0 && <p className="bluetooth-empty">{snapshot.devices.length > 0 ? "No devices with battery data. Use Configure to show them by name." : "No connected Bluetooth devices to show."}</p>}
     {snapshot?.available && devices.length > 0 && <ul className="bluetooth-device-list">
       {devices.map((device, index) => <li className="bluetooth-device" key={`${device.name}-${index}`}>
         <span className="bluetooth-device-name" title={device.name}>{device.name}</span>
         {device.batteryPercent === null
-          ? <span className="bluetooth-battery-unknown">—</span>
-          : <span className="bluetooth-battery" aria-label={`Battery ${device.batteryPercent}%`}>
-            <span className="bluetooth-battery-track"><span style={{ width: `${device.batteryPercent}%` }} /></span>
-            <strong>{device.batteryPercent}%</strong>
-          </span>}
+          ? <span className="bluetooth-battery" title="Battery level not reported">—</span>
+          : <>
+            <Meter percent={device.batteryPercent} critical={device.batteryPercent <= 20} />
+            <span className="bluetooth-battery" title="Battery">{device.batteryPercent}%</span>
+          </>}
       </li>)}
     </ul>}
   </div>;

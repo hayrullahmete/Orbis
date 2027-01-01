@@ -39,7 +39,7 @@ export async function setTaskbarVisible(visible: boolean): Promise<void> {
 }
 
 export async function setNativeTheme(theme: ThemeMode): Promise<void> {
-  await getCurrentWindow().setTheme(theme === "system" ? null : theme);
+  await getCurrentWindow().setTheme(theme === "normal" ? "light" : "dark");
 }
 
 export async function setAutostart(enabled: boolean): Promise<void> {

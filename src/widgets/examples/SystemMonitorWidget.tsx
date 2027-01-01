@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { Icon, type IconName } from "../../components/common/Icon";
+import { Meter } from "../../components/common/Meter";
 import type { SystemMetrics, WidgetViewProps } from "../types/widget.types";
 
 const emptyMetrics: SystemMetrics = {
@@ -9,16 +11,18 @@ const emptyMetrics: SystemMetrics = {
   batteryPercent: null, batteryCharging: null,
 };
 
-function percent(value: number | null): string {
-  return value === null ? "—" : `${Math.round(value)}%`;
+type Metric = { key: string; label: string; value: string; unit: string; icon?: IconName; percent?: number | null; critical?: boolean };
+
+function usage(key: string, label: string, percent: number | null): Metric {
+  return { key, label, percent, value: percent === null ? "—" : String(Math.round(percent)), unit: percent === null ? "" : "%", critical: percent !== null && percent >= 90 };
 }
 
-function rate(value: number | null): string {
-  if (value === null) return "—";
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)} MB/s`;
-  if (value >= 10_000) return `${Math.round(value / 1_000)} KB/s`;
-  if (value >= 1_000) return `${(value / 1_000).toFixed(1)} KB/s`;
-  return `${Math.round(value)} B/s`;
+function rate(value: number | null): Pick<Metric, "value" | "unit"> {
+  if (value === null) return { value: "—", unit: "" };
+  if (value >= 1_000_000) return { value: (value / 1_000_000).toFixed(1), unit: "MB/s" };
+  if (value >= 10_000) return { value: String(Math.round(value / 1_000)), unit: "KB/s" };
+  if (value >= 1_000) return { value: (value / 1_000).toFixed(1), unit: "KB/s" };
+  return { value: String(Math.round(value)), unit: "B/s" };
 }
 
 export function SystemMonitorWidget(_props: WidgetViewProps) {
@@ -37,19 +41,22 @@ export function SystemMonitorWidget(_props: WidgetViewProps) {
     return () => { disposed = true; unlisten?.(); };
   }, []);
 
-  const items = [
-    { key: "cpu", label: "CPU", value: percent(metrics.cpuPercent) },
-    { key: "gpu", label: "GPU", value: percent(metrics.gpuPercent) },
-    { key: "memory", label: "RAM", value: percent(metrics.memoryPercent) },
-    { key: "upload", label: "↑", value: rate(metrics.uploadBytesPerSecond), detail: "Upload" },
-    { key: "download", label: "↓", value: rate(metrics.downloadBytesPerSecond), detail: "Download" },
-    { key: "battery", label: "▰", value: percent(metrics.batteryPercent), detail: metrics.batteryCharging === true ? "Charging" : "Battery" },
+  const charging = metrics.batteryCharging === true;
+  // This order keeps related metrics together in the two, three and six column layouts.
+  const items: Metric[] = [
+    usage("cpu", "CPU", metrics.cpuPercent),
+    usage("gpu", "GPU", metrics.gpuPercent),
+    usage("memory", "RAM", metrics.memoryPercent),
+    { ...usage("battery", charging ? "Charging" : "Battery", metrics.batteryPercent), icon: charging ? "bolt" : undefined, critical: !charging && metrics.batteryPercent !== null && metrics.batteryPercent <= 20 },
+    { key: "upload", label: "Upload", icon: "arrow-up", ...rate(metrics.uploadBytesPerSecond) },
+    { key: "download", label: "Download", icon: "arrow-down", ...rate(metrics.downloadBytesPerSecond) },
   ];
 
-  return <div className="system-monitor" aria-label="Live system metrics">
-    {items.map((item) => <div className="system-metric" key={item.key} title={item.detail ?? item.label}>
-      <span className={`system-metric-label system-metric-${item.key}`} aria-hidden="true">{item.label}</span>
-      <strong>{item.value}</strong>
+  return <dl className="system-monitor" aria-label="Live system metrics">
+    {items.map((item) => <div className="system-metric" key={item.key}>
+      <dt>{item.label}{item.icon && <Icon name={item.icon} />}</dt>
+      <dd>{item.value}{item.unit && <small>{item.unit}</small>}</dd>
+      {item.percent !== undefined && <Meter percent={item.percent} critical={item.critical} />}
     </div>)}
-  </div>;
+  </dl>;
 }
