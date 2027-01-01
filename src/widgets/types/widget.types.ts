@@ -34,6 +34,6 @@ export type ThemeMode = "light" | "dark" | "system";
 export type WindowLayer = "normal" | "top" | "bottom";
 export type AppSettings = {
   theme: ThemeMode; widgetOpacity: number; dashboardBackground: string; borderRadius: number;
-  windowLayer: WindowLayer; dockToTop: boolean; startMinimized: boolean; showInTaskbar: boolean; startWithWindows: boolean;
+  windowLayer: WindowLayer; dockToTop: boolean; dockAutoHide: boolean; startMinimized: boolean; showInTaskbar: boolean; startWithWindows: boolean;
   columns: number; widgets: WidgetInstance[];
 };

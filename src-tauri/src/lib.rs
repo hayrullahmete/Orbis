@@ -619,6 +619,8 @@ fn focus_dashboard(app: &tauri::AppHandle) {
         let _ = window.show();
         let _ = window.unminimize();
         let _ = window.set_focus();
+        // An auto-hidden dock expands, otherwise only its strip would appear.
+        let _ = app.emit("orbis://show-dashboard", ());
     }
 }
 

@@ -6,7 +6,7 @@ import { DockBar } from "../components/layout/DockBar";
 import { SettingsPanel } from "../components/layout/SettingsPanel";
 import { Icon } from "../components/common/Icon";
 import { loadSettings, normalizeSettings, saveSettings } from "../services/settings/settings.service";
-import { listenForTrayActions, setAutostart, setDockMode, setNativeTheme, setTaskbarVisible, setWindowLayer } from "../services/window/window.service";
+import { listenForTrayActions, setAutostart, setDockMode, setNativeTheme, setTaskbarVisible, setWindowLayer, windowLayers } from "../services/window/window.service";
 import { createDefaultWidgets, createWidgetInstance } from "../widgets/registry/widgetRegistry";
 import type { AppSettings, WidgetType, WindowLayer } from "../widgets/types/widget.types";
 
@@ -95,14 +95,22 @@ export default function App() {
     return () => window.clearTimeout(timeout);
   }, [notice]);
 
-  async function handleLayerChange(windowLayer: WindowLayer) {
+  async function handleLayerChange(windowLayer: WindowLayer): Promise<boolean> {
     try {
       if (isTauri()) await setWindowLayer(windowLayer);
       setSettings((current) => ({ ...current, windowLayer }));
+      return true;
     } catch (error) {
       console.error("Could not change the native window layer.", error);
       setNotice("Window layering could not be changed.");
+      return false;
     }
+  }
+
+  async function cycleLayer() {
+    const index = windowLayers.findIndex((layer) => layer.id === settings.windowLayer);
+    const next = windowLayers[(index + 1) % windowLayers.length];
+    if (await handleLayerChange(next.id)) setNotice(`Window layer: ${next.label}`);
   }
 
   async function handleDockChange(dockToTop: boolean) {
@@ -157,7 +165,7 @@ export default function App() {
   </>;
 
   if (settings.dockToTop) {
-    return <DockBar widgets={settings.widgets} settingsOpen={settingsOpen} onSettingsOpenChange={setSettingsOpen} onChange={(widgets) => setSettings((current) => ({ ...current, widgets }))}>{overlays}</DockBar>;
+    return <DockBar widgets={settings.widgets} autoHide={settings.dockAutoHide} onAutoHideChange={(dockAutoHide) => setSettings((current) => ({ ...current, dockAutoHide }))} windowLayer={settings.windowLayer} onCycleLayer={() => void cycleLayer()} noticeVisible={notice !== null} settingsOpen={settingsOpen} onSettingsOpenChange={setSettingsOpen} onChange={(widgets) => setSettings((current) => ({ ...current, widgets }))}>{overlays}</DockBar>;
   }
 
   return <main className="window-shell">

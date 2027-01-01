@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Icon, type IconName } from "../common/Icon";
+import { windowLayers } from "../../services/window/window.service";
 import { widgetRegistry } from "../../widgets/registry/widgetRegistry";
 import type { AppSettings, ThemeMode, WidgetType, WindowLayer } from "../../widgets/types/widget.types";
 
@@ -45,7 +46,7 @@ export function SettingsPanel({ settings, onChange, onLayerChange, onDockChange,
 
         {section === "window" && <>
           <label className="setting-toggle"><span><strong>Dock to top of screen</strong><small>Shrink Orbis to a bar of widget tabs. Hover a tab to open its widget.</small></span><input type="checkbox" checked={settings.dockToTop} onChange={(event) => onDockChange(event.target.checked)} /></label>
-          <section className="settings-group"><h3>Window layering</h3><p>{settings.dockToTop ? "Always on top keeps the bar above every window, including full-screen apps. With Normal, other windows can cover it." : "Choose where Orbis sits in relation to other windows."}</p><div className="layer-options">{(["normal", "top", "bottom"] as WindowLayer[]).map((layer) => <button key={layer} className={settings.windowLayer === layer ? "selected" : ""} onClick={() => onLayerChange(layer)}>{layer === "top" ? "Always on top" : layer === "bottom" ? "Always on bottom" : "Normal"}</button>)}</div></section>
+          <section className="settings-group"><h3>Window layering</h3><p>{settings.dockToTop ? "Always on top keeps the bar above every window, including full-screen apps. With Normal, other windows can cover it." : "Choose where Orbis sits in relation to other windows."}</p><div className="layer-options">{windowLayers.map((layer) => <button key={layer.id} className={settings.windowLayer === layer.id ? "selected" : ""} onClick={() => onLayerChange(layer.id)}>{layer.label}</button>)}</div></section>
           <label className="setting-toggle"><span><strong>Start minimized</strong><small>Open in the system tray at launch.</small></span><input type="checkbox" checked={settings.startMinimized} onChange={(event) => change("startMinimized", event.target.checked)} /></label>
           <label className="setting-toggle"><span><strong>Show in taskbar</strong><small>Keep Orbis visible in the Windows taskbar.</small></span><input type="checkbox" checked={settings.showInTaskbar} onChange={(event) => change("showInTaskbar", event.target.checked)} /></label>
         </>}

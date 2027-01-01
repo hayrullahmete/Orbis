@@ -1,4 +1,4 @@
-export type IconName = "orbit" | "clock" | "sparkles" | "layout" | "bluetooth" | "volume" | "settings" | "plus" | "close" | "grip" | "edit";
+export type IconName = "orbit" | "clock" | "sparkles" | "layout" | "bluetooth" | "volume" | "settings" | "plus" | "close" | "grip" | "edit" | "hide" | "pin" | "layers";
 
 export function Icon({ name, className }: { name: IconName; className?: string }) {
   return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -13,5 +13,8 @@ export function Icon({ name, className }: { name: IconName; className?: string }
     {name === "close" && <><path d="m18 6-12 12M6 6l12 12" /></>}
     {name === "grip" && <><circle cx="9" cy="5" r="1" /><circle cx="15" cy="5" r="1" /><circle cx="9" cy="12" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="9" cy="19" r="1" /><circle cx="15" cy="19" r="1" /></>}
     {name === "edit" && <><path d="m15 5 4 4M4 20l4-.8L19 8a2.8 2.8 0 0 0-4-4L4 15l-.8 5Z" /></>}
+    {name === "hide" && <path d="M5 4h14M12 20V9M7 14l5-5 5 5" />}
+    {name === "layers" && <path d="m12 3 9 4.5-9 4.5-9-4.5L12 3ZM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5" />}
+    {name === "pin" && <path d="M12 17v5M8 3h8M9 3v7.5L5.5 14v3h13v-3L15 10.5V3" />}
   </svg>;
 }
