@@ -15,7 +15,7 @@ export const widgetRegistry: Record<WidgetType, WidgetDefinition> = {
 
 /** Widgets whose component renders a form while `isConfiguring` is set. */
 export function hasConfigurationForm(type: WidgetType): boolean {
-  return type === "clock" || type === "welcome";
+  return type === "clock" || type === "welcome" || type === "bluetooth-devices";
 }
 
 export function createWidgetInstance(type: WidgetType): WidgetInstance {

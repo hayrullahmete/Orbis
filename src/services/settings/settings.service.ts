@@ -5,7 +5,7 @@ import type { AppSettings, ThemeMode, WidgetConfiguration, WidgetInstance, Widge
 
 const store = isTauri() ? new LazyStore("settings.json") : null;
 const defaults: AppSettings = {
-  theme: "system", widgetOpacity: 0.9, dashboardBackground: "", borderRadius: 18,
+  theme: "dark", widgetOpacity: 0.9, dashboardBackground: "", borderRadius: 18,
   windowLayer: "normal", dockToTop: false, dockAutoHide: false, startMinimized: false, showInTaskbar: true, startWithWindows: false,
   columns: 3, widgets: [],
 };
@@ -43,7 +43,8 @@ export function normalizeSettings(value: unknown): AppSettings {
   const widgets = Array.isArray(value.widgets)
     ? value.widgets.map(validWidget).filter((item): item is WidgetInstance => item !== null)
     : createDefaultWidgets();
-  const theme: ThemeMode = value.theme === "light" || value.theme === "dark" ? value.theme : "system";
+  // Earlier versions stored "light" (now "normal") and "system", which falls back to the default.
+  const theme: ThemeMode = value.theme === "normal" || value.theme === "light" ? "normal" : value.theme === "colored" ? "colored" : "dark";
   const windowLayer: WindowLayer = value.windowLayer === "top" || value.windowLayer === "bottom" ? value.windowLayer : "normal";
   return {
     theme,

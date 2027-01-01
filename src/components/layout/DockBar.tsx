@@ -194,7 +194,7 @@ export function DockBar({ widgets, autoHide, onAutoHideChange, windowLayer, onCy
       <nav className="dock-tabs" aria-label="Widgets">
         {visibleWidgets.map((widget) => {
           const definition = widgetRegistry[widget.type];
-          return <button key={widget.id} className={`dock-tab${active?.id === widget.id ? " selected" : ""}`} aria-expanded={active?.id === widget.id} onMouseEnter={() => scheduleOpen(widget.id)} onClick={() => openNow(widget.id)}>
+          return <button key={widget.id} data-widget={widget.type} className={`dock-tab${active?.id === widget.id ? " selected" : ""}`} aria-expanded={active?.id === widget.id} onMouseEnter={() => scheduleOpen(widget.id)} onClick={() => openNow(widget.id)}>
             <Icon name={definition.icon} /><span>{definition.displayName}</span>
           </button>;
         })}
@@ -207,8 +207,8 @@ export function DockBar({ widgets, autoHide, onAutoHideChange, windowLayer, onCy
     {visibleWidgets.map((widget) => {
       const definition = widgetRegistry[widget.type];
       const Widget = definition.Component;
-      return <section key={widget.id} className="dock-panel" hidden={active?.id !== widget.id} aria-label={definition.displayName}>
-        {hasConfigurationForm(widget.type) && <button className="icon-button dock-edit" aria-label={`Configure ${definition.displayName}`} title="Configure" onClick={() => setConfiguringId(configuringId === widget.id ? null : widget.id)}><Icon name="edit" /></button>}
+      return <section key={widget.id} data-widget={widget.type} className="dock-panel" hidden={active?.id !== widget.id} aria-label={definition.displayName}>
+        {hasConfigurationForm(widget.type) && <button className={`icon-button dock-edit${configuringId === widget.id ? " is-active" : ""}`} aria-label={`Configure ${definition.displayName}`} title="Configure" onClick={() => setConfiguringId(configuringId === widget.id ? null : widget.id)}><Icon name="edit" /></button>}
         <div className="widget-content">
           <Widget
             configuration={widget.configuration}

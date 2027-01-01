@@ -30,7 +30,7 @@ export type WidgetDefinition = {
   defaultSize: WidgetSize; createDefaultConfiguration: () => WidgetConfiguration;
   Component: ComponentType<WidgetViewProps>;
 };
-export type ThemeMode = "light" | "dark" | "system";
+export type ThemeMode = "dark" | "normal" | "colored";
 export type WindowLayer = "normal" | "top" | "bottom";
 export type AppSettings = {
   theme: ThemeMode; widgetOpacity: number; dashboardBackground: string; borderRadius: number;

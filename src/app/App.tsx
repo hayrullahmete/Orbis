@@ -3,7 +3,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { DashboardGrid } from "../components/layout/DashboardGrid";
 import { DockBar } from "../components/layout/DockBar";
-import { SettingsPanel } from "../components/layout/SettingsPanel";
+import { SettingsPanel, type SettingsSection } from "../components/layout/SettingsPanel";
 import { Icon } from "../components/common/Icon";
 import { loadSettings, normalizeSettings, saveSettings } from "../services/settings/settings.service";
 import { listenForTrayActions, setAutostart, setDockMode, setNativeTheme, setTaskbarVisible, setWindowLayer, windowLayers } from "../services/window/window.service";
@@ -13,6 +13,7 @@ import type { AppSettings, WidgetType, WindowLayer } from "../widgets/types/widg
 export default function App() {
   const [settings, setSettings] = useState<AppSettings>(() => normalizeSettings(null));
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>("appearance");
   const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -35,8 +36,6 @@ export default function App() {
       }
       try { await setTaskbarVisible(restored.showInTaskbar); }
       catch (error) { console.error("Could not restore taskbar visibility.", error); setSettings((current) => ({ ...current, showInTaskbar: true })); }
-      try { await setNativeTheme(restored.theme); }
-      catch (error) { console.error("Could not restore the native theme.", error); setSettings((current) => ({ ...current, theme: "system" })); }
       try { await setAutostart(restored.startWithWindows); }
       catch (error) { console.error("Could not restore Windows startup integration.", error); setSettings((current) => ({ ...current, startWithWindows: false })); }
       if (restored.startMinimized) {
@@ -53,8 +52,7 @@ export default function App() {
   useEffect(() => {
     if (!ready) return;
     const root = document.documentElement;
-    if (settings.theme === "system") root.removeAttribute("data-theme");
-    else root.dataset.theme = settings.theme;
+    root.dataset.theme = settings.theme;
     if (settings.dashboardBackground) root.style.setProperty("--dashboard-background", settings.dashboardBackground);
     else root.style.removeProperty("--dashboard-background");
     root.style.setProperty("--widget-opacity", String(settings.widgetOpacity));
@@ -160,7 +158,7 @@ export default function App() {
   }
 
   const overlays = <>
-    {settingsOpen && <SettingsPanel settings={settings} onChange={handleSettingsChange} onLayerChange={(layer) => void handleLayerChange(layer)} onDockChange={(enabled) => void handleDockChange(enabled)} onAutostartChange={(enabled) => void handleAutostartChange(enabled)} onAddWidget={addWidget} onResetLayout={resetLayout} onClose={() => setSettingsOpen(false)} />}
+    {settingsOpen && <SettingsPanel settings={settings} section={settingsSection} onSectionChange={setSettingsSection} onChange={handleSettingsChange} onLayerChange={(layer) => void handleLayerChange(layer)} onDockChange={(enabled) => void handleDockChange(enabled)} onAutostartChange={(enabled) => void handleAutostartChange(enabled)} onAddWidget={addWidget} onResetLayout={resetLayout} onClose={() => setSettingsOpen(false)} />}
     {notice && <div className="toast" role="status">{notice}<button aria-label="Dismiss" onClick={() => setNotice(null)}><Icon name="close" /></button></div>}
   </>;
 
@@ -171,14 +169,15 @@ export default function App() {
   return <main className="window-shell">
     <header className="topbar">
       <div className="drag-region" data-tauri-drag-region>
-        <span className="brand-mark"><Icon name="orbit" className="brand-icon" /></span>
-        <span className="brand-name">orbis</span>
+        <Icon name="orbit" className="brand-icon" />
+        <span className="brand-name">Orbis</span>
       </div>
       <div className="window-actions">
-        <button className="header-action" title="Add a widget" onClick={() => setSettingsOpen(true)}><Icon name="plus" />Add widget</button>
-        <button className="icon-button header-settings" title="Settings" aria-label="Open settings" onClick={() => setSettingsOpen(true)}><Icon name="settings" /></button>
-        <button className="window-button" aria-label="Minimize" title="Minimize" onClick={() => void getCurrentWindow().minimize().catch((error: unknown) => console.error(error))}>−</button>
-        <button className="window-button close-button" aria-label="Close to tray" title="Close to tray" onClick={() => void closeWindow()}>×</button>
+        <button className="icon-button" title="Add widget" aria-label="Add widget" onClick={() => { setSettingsSection("dashboard"); setSettingsOpen(true); }}><Icon name="plus" /></button>
+        <button className="icon-button" title="Settings" aria-label="Open settings" onClick={() => setSettingsOpen(true)}><Icon name="settings" /></button>
+        <span className="window-actions-divider" />
+        <button className="icon-button" aria-label="Minimize" title="Minimize" onClick={() => void getCurrentWindow().minimize().catch((error: unknown) => console.error(error))}><Icon name="minus" /></button>
+        <button className="icon-button close-button" aria-label="Close to tray" title="Close to tray" onClick={() => void closeWindow()}><Icon name="close" /></button>
       </div>
     </header>
 
