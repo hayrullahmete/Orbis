@@ -20,7 +20,9 @@ If PowerShell cannot find Cargo, add `%USERPROFILE%\.cargo\bin` to PATH and open
 
 ## Current features
 
-- Clock, Welcome, System Monitor, Bluetooth Devices, and Volume widgets
+- Clock, Welcome, System Monitor, Bluetooth Devices, Volume, Network, Operations, and OS Metrics widgets
+- Quick controls for Wi-Fi, Bluetooth, microphone, and screen brightness, plus sleep and hibernate
+- System uptime, Windows Update, and Windows Defender status
 - Widget sizing, visibility, ordering, and persistence, with configuration where a widget supports it
 - Dashboard layouts from one to four columns
 - Dark (default), Normal, and Colored themes; widget opacity, dashboard background, and corner radius controls
@@ -48,5 +50,7 @@ In every mode, an open widget panel is raised temporarily and returns to the cho
 npm run tauri -- build
 ```
 
-The NSIS installer is written to `src-tauri/target/release/bundle/nsis/`.
+The NSIS installer is written to `src-tauri/target/release/bundle/nsis/`. It asks for administrator rights, installs Orbis to `Program Files` for all users, and replaces an older per-user installation while keeping its settings.
+
+The installed app also runs as administrator, which some PCs require for reading the CPU temperature. Windows asks for confirmation at each start, depending on your User Account Control setting. With **Start with Windows** on, Orbis starts at sign-in without asking.
 

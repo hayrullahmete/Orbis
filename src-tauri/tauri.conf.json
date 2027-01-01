@@ -25,6 +25,11 @@
     ],
     "security": { "csp": null }
   },
-  "bundle": { "active": true, "targets": ["nsis"], "icon": ["icons/icon.ico"] }
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico"],
+    "windows": { "nsis": { "installMode": "perMachine", "installerHooks": "installer-hooks.nsh" } }
+  }
 }
 

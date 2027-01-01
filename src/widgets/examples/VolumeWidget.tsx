@@ -50,13 +50,12 @@ export function VolumeWidget(_props: WidgetViewProps) {
   const muted = snapshot?.muted === true;
   const volume = draftVolume ?? snapshot?.volumePercent ?? 0;
   return <div className={`volume-widget${muted ? " is-muted" : ""}`}>
-    <div className="volume-level">
+    <div className="level-row">
       <button type="button" className="icon-button" disabled={!available || busy} aria-pressed={muted} aria-label={muted ? "Unmute" : "Mute"} title={muted ? "Unmute" : "Mute"}
         onClick={() => void runCommand("set_audio_muted", { muted: !muted })}><Icon name={muted ? "volume-off" : "volume"} /></button>
       <Slider aria-label="Volume" min={0} max={100} value={volume} disabled={!available || busy}
         onChange={(event) => setDraftVolume(Number(event.target.value))}
-        onPointerUp={(event) => { const value = Number(event.currentTarget.value); setDraftVolume(value); void runCommand("set_audio_volume", { volumePercent: value }); }}
-        onKeyUp={(event) => { if (event.key.startsWith("Arrow") || event.key === "Home" || event.key === "End") { const value = Number(event.currentTarget.value); void runCommand("set_audio_volume", { volumePercent: value }); } }} />
+        onCommit={(volumePercent) => { setDraftVolume(volumePercent); void runCommand("set_audio_volume", { volumePercent }); }} />
       <strong>{available ? volume : "—"}{available && <small>%</small>}</strong>
     </div>
     <span className="select-field">
@@ -65,6 +64,6 @@ export function VolumeWidget(_props: WidgetViewProps) {
         {snapshot?.outputs.length ? snapshot.outputs.map((output) => <option key={output.id} value={output.id}>{output.name}</option>) : <option value="">{snapshot ? "No audio outputs found" : error ? "No audio output" : "Loading audio outputs…"}</option>}
       </select>
     </span>
-    {error && <p className="volume-error" role="status">{error}</p>}
+    {error && <p className="widget-error" role="status">{error}</p>}
   </div>;
 }

@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "@tauri-apps/api": "^2.5.0",
-    "@tauri-apps/plugin-autostart": "^2.7.0",
     "@tauri-apps/plugin-store": "^2.5.0",
     "@tauri-apps/plugin-window-state": "^2.5.0",
     "react": "^19.0.0",

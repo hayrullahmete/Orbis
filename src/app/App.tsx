@@ -6,7 +6,7 @@ import { DockBar } from "../components/layout/DockBar";
 import { SettingsPanel, type SettingsSection } from "../components/layout/SettingsPanel";
 import { Icon } from "../components/common/Icon";
 import { loadSettings, normalizeSettings, saveSettings } from "../services/settings/settings.service";
-import { listenForTrayActions, setAutostart, setDockMode, setNativeTheme, setTaskbarVisible, setWindowLayer, windowLayers } from "../services/window/window.service";
+import { exitApp, listenForTrayActions, setAutostart, setDockMode, setNativeTheme, setTaskbarVisible, setWindowLayer, windowLayers } from "../services/window/window.service";
 import { createDefaultWidgets, createWidgetInstance } from "../widgets/registry/widgetRegistry";
 import type { AppSettings, WidgetType, WindowLayer } from "../widgets/types/widget.types";
 
@@ -157,13 +157,22 @@ export default function App() {
     catch (error) { console.error("Could not close the Orbis window.", error); }
   }
 
+  async function handleExit() {
+    if (!isTauri()) return;
+    // Changes are normally saved after a short delay, which the exit would cut off.
+    try { if (ready) await saveSettings(settings); }
+    catch (error) { console.error("Could not save Orbis settings before exiting.", error); }
+    try { await exitApp(); }
+    catch (error) { console.error("Could not exit Orbis.", error); setNotice("Orbis could not be closed."); }
+  }
+
   const overlays = <>
     {settingsOpen && <SettingsPanel settings={settings} section={settingsSection} onSectionChange={setSettingsSection} onChange={handleSettingsChange} onLayerChange={(layer) => void handleLayerChange(layer)} onDockChange={(enabled) => void handleDockChange(enabled)} onAutostartChange={(enabled) => void handleAutostartChange(enabled)} onAddWidget={addWidget} onResetLayout={resetLayout} onClose={() => setSettingsOpen(false)} />}
     {notice && <div className="toast" role="status">{notice}<button aria-label="Dismiss" onClick={() => setNotice(null)}><Icon name="close" /></button></div>}
   </>;
 
   if (settings.dockToTop) {
-    return <DockBar widgets={settings.widgets} autoHide={settings.dockAutoHide} onAutoHideChange={(dockAutoHide) => setSettings((current) => ({ ...current, dockAutoHide }))} windowLayer={settings.windowLayer} onCycleLayer={() => void cycleLayer()} noticeVisible={notice !== null} settingsOpen={settingsOpen} onSettingsOpenChange={setSettingsOpen} onChange={(widgets) => setSettings((current) => ({ ...current, widgets }))}>{overlays}</DockBar>;
+    return <DockBar widgets={settings.widgets} autoHide={settings.dockAutoHide} onAutoHideChange={(dockAutoHide) => setSettings((current) => ({ ...current, dockAutoHide }))} windowLayer={settings.windowLayer} onCycleLayer={() => void cycleLayer()} noticeVisible={notice !== null} settingsOpen={settingsOpen} onSettingsOpenChange={setSettingsOpen} onExit={() => void handleExit()} onChange={(widgets) => setSettings((current) => ({ ...current, widgets }))}>{overlays}</DockBar>;
   }
 
   return <main className="window-shell">
@@ -175,6 +184,7 @@ export default function App() {
       <div className="window-actions">
         <button className="icon-button" title="Add widget" aria-label="Add widget" onClick={() => { setSettingsSection("dashboard"); setSettingsOpen(true); }}><Icon name="plus" /></button>
         <button className="icon-button" title="Settings" aria-label="Open settings" onClick={() => setSettingsOpen(true)}><Icon name="settings" /></button>
+        <button className="icon-button close-button" title="Exit Orbis" aria-label="Exit Orbis" onClick={() => void handleExit()}><Icon name="exit" /></button>
         <span className="window-actions-divider" />
         <button className="icon-button" aria-label="Minimize" title="Minimize" onClick={() => void getCurrentWindow().minimize().catch((error: unknown) => console.error(error))}><Icon name="minus" /></button>
         <button className="icon-button close-button" aria-label="Close to tray" title="Close to tray" onClick={() => void closeWindow()}><Icon name="close" /></button>

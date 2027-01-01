@@ -1,7 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { cursorPosition, getCurrentWindow } from "@tauri-apps/api/window";
 import { listen } from "@tauri-apps/api/event";
-import { enable, disable } from "@tauri-apps/plugin-autostart";
 import type { ThemeMode, WindowLayer } from "../../widgets/types/widget.types";
 
 // In the order the dock's layer button cycles through them.
@@ -13,6 +12,11 @@ export const windowLayers: { id: WindowLayer; label: string }[] = [
 
 export async function setWindowLayer(mode: WindowLayer): Promise<void> {
   await invoke("set_window_layer", { mode });
+}
+
+/** Ends the app. Closing the window only hides it in the tray. */
+export async function exitApp(): Promise<void> {
+  await invoke("exit_app");
 }
 
 export async function setDockMode(enabled: boolean): Promise<void> {
@@ -43,8 +47,7 @@ export async function setNativeTheme(theme: ThemeMode): Promise<void> {
 }
 
 export async function setAutostart(enabled: boolean): Promise<void> {
-  if (enabled) await enable();
-  else await disable();
+  await invoke("set_start_with_windows", { enabled });
 }
 
 export async function listenForShowRequest(onShow: () => void): Promise<() => void> {

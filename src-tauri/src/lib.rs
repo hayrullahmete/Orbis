@@ -1,3 +1,9 @@
+mod network;
+mod operations;
+mod sensors;
+mod startup;
+mod updates;
+
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -14,11 +20,14 @@ use sysinfo::{Networks, System};
 struct SystemMetrics {
     cpu_percent: Option<f32>,
     gpu_percent: Option<f32>,
+    cpu_temperature: Option<f32>,
+    gpu_temperature: Option<f32>,
     memory_percent: Option<f32>,
     download_bytes_per_second: Option<u64>,
     upload_bytes_per_second: Option<u64>,
     battery_percent: Option<u8>,
     battery_charging: Option<bool>,
+    uptime_seconds: u64,
 }
 
 #[derive(Clone, serde::Serialize)]
@@ -67,7 +76,7 @@ impl ComApartment {
             } else if result == RPC_E_CHANGED_MODE {
                 Ok(Self { uninitialize_on_drop: false })
             } else {
-                Err(format!("Audio service unavailable: 0x{:08X}", result.0 as u32))
+                Err(format!("Windows services are unavailable: 0x{:08X}", result.0 as u32))
             }
         }
     }
@@ -80,6 +89,14 @@ impl Drop for ComApartment {
             unsafe { windows::Win32::System::Com::CoUninitialize(); }
         }
     }
+}
+
+/// Runs slow native work off the main thread, with COM ready for it.
+async fn run_native<T: Send + 'static>(work: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let _com_apartment = ComApartment::initialize()?;
+        work()
+    }).await.map_err(|error| error.to_string())?
 }
 
 #[cfg(windows)]
@@ -402,15 +419,18 @@ fn start_system_metrics(app: tauri::AppHandle) {
     thread::spawn(move || {
         let mut system = System::new();
         let mut networks = Networks::new_with_refreshed_list();
+        // Declared before the sensor, so COM outlives the sensor's connection.
+        let _com_apartment = ComApartment::initialize();
+        let cpu_sensor = sensors::CpuSensor::new();
         let gpu = {
             #[cfg(windows)] { GpuCounter::new() }
             #[cfg(not(windows))] { None::<()> }
         };
         system.refresh_cpu();
         let _ = app.emit("orbis://system-metrics", SystemMetrics {
-            cpu_percent: None, gpu_percent: None, memory_percent: None,
+            cpu_percent: None, gpu_percent: None, cpu_temperature: None, gpu_temperature: None, memory_percent: None,
             download_bytes_per_second: None, upload_bytes_per_second: None,
-            battery_percent: None, battery_charging: None,
+            battery_percent: None, battery_charging: None, uptime_seconds: System::uptime(),
         });
         let mut last_sample = Instant::now();
         loop {
@@ -431,8 +451,11 @@ fn start_system_metrics(app: tauri::AppHandle) {
             let metrics = SystemMetrics {
                 cpu_percent: Some(system.global_cpu_info().cpu_usage().clamp(0.0, 100.0)),
                 gpu_percent, memory_percent,
+                cpu_temperature: cpu_sensor.as_ref().and_then(sensors::CpuSensor::sample),
+                gpu_temperature: sensors::gpu_temperature(),
                 download_bytes_per_second: rate(download), upload_bytes_per_second: rate(upload),
                 battery_percent, battery_charging,
+                uptime_seconds: System::uptime(),
             };
             if let Err(error) = app.emit("orbis://system-metrics", metrics) {
                 eprintln!("Could not publish system metrics: {error}");
@@ -520,7 +543,7 @@ fn set_window_layer(app: tauri::AppHandle, window: WebviewWindow, state: State<'
 // Keep in sync with tauri.conf.json.
 const DEFAULT_SIZE: (f64, f64) = (1100.0, 760.0);
 const MINIMUM_SIZE: (f64, f64) = (720.0, 520.0);
-const DOCK_WIDTH: f64 = 720.0;
+const DOCK_WIDTH: f64 = 860.0;
 const DOCK_BAR_HEIGHT: f64 = 40.0;
 
 #[derive(Default)]
@@ -614,6 +637,10 @@ fn set_dock_raised(window: WebviewWindow, dock: State<'_, DockState>, layer: Sta
     apply_layer(&window, layer)
 }
 
+/// Ends the process like the tray's Exit Orbis; closing the window only hides it.
+#[tauri::command]
+fn exit_app(app: tauri::AppHandle) { app.exit(0); }
+
 fn focus_dashboard(app: &tauri::AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
@@ -693,11 +720,10 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| focus_dashboard(app)))
         .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_window_state::Builder::default().with_state_flags(StateFlags::SIZE | StateFlags::POSITION).build())
-        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
         .manage(LayerState(Mutex::new(WindowLayer::Normal)))
         .manage(DockState::default())
         .manage(BluetoothMonitorState(Arc::new(AtomicUsize::new(0))))
-        .invoke_handler(tauri::generate_handler![set_window_layer, set_dock_mode, set_dock_height, set_dock_raised, subscribe_bluetooth_monitor, unsubscribe_bluetooth_monitor, get_audio_snapshot, set_audio_volume, set_audio_muted, set_default_audio_output])
+        .invoke_handler(tauri::generate_handler![set_window_layer, set_dock_mode, set_dock_height, set_dock_raised, subscribe_bluetooth_monitor, unsubscribe_bluetooth_monitor, get_audio_snapshot, set_audio_volume, set_audio_muted, set_default_audio_output, network::get_network_info, updates::get_update_status, operations::get_operations_snapshot, operations::set_radio_enabled, operations::set_microphone_enabled, operations::set_brightness, operations::sleep_computer, operations::hibernate_computer, startup::set_start_with_windows, exit_app])
         .setup(|app| {
             build_tray(app)?;
             start_system_metrics(app.handle().clone());

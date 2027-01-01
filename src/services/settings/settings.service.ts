@@ -20,6 +20,9 @@ function validConfiguration(type: WidgetType, value: unknown): WidgetConfigurati
   if (type === "system-monitor") return { kind: "system-monitor" };
   if (type === "bluetooth-devices") return { kind: "bluetooth-devices", showUnknownBattery: value.showUnknownBattery !== false };
   if (type === "volume") return { kind: "volume" };
+  if (type === "network") return { kind: "network" };
+  if (type === "operations") return { kind: "operations" };
+  if (type === "os-metrics") return { kind: "os-metrics" };
   return {
     kind: "welcome",
     title: typeof value.title === "string" ? value.title.slice(0, 64) : "Good to see you.",
@@ -28,7 +31,7 @@ function validConfiguration(type: WidgetType, value: unknown): WidgetConfigurati
 }
 
 function validWidget(value: unknown): WidgetInstance | null {
-  if (!isRecord(value) || (value.type !== "clock" && value.type !== "welcome" && value.type !== "system-monitor" && value.type !== "bluetooth-devices" && value.type !== "volume")) return null;
+  if (!isRecord(value) || (value.type !== "clock" && value.type !== "welcome" && value.type !== "system-monitor" && value.type !== "bluetooth-devices" && value.type !== "volume" && value.type !== "network" && value.type !== "operations" && value.type !== "os-metrics")) return null;
   const type = value.type as WidgetType;
   const size: WidgetSize = type === "clock" ? "large" : value.size === "small" || value.size === "large" ? value.size : "medium";
   return {
