@@ -4,6 +4,13 @@ import { listen } from "@tauri-apps/api/event";
 import { enable, disable } from "@tauri-apps/plugin-autostart";
 import type { ThemeMode, WindowLayer } from "../../widgets/types/widget.types";
 
+// In the order the dock's layer button cycles through them.
+export const windowLayers: { id: WindowLayer; label: string }[] = [
+  { id: "normal", label: "Normal" },
+  { id: "top", label: "Always on top" },
+  { id: "bottom", label: "Always on bottom" },
+];
+
 export async function setWindowLayer(mode: WindowLayer): Promise<void> {
   await invoke("set_window_layer", { mode });
 }
@@ -38,6 +45,10 @@ export async function setNativeTheme(theme: ThemeMode): Promise<void> {
 export async function setAutostart(enabled: boolean): Promise<void> {
   if (enabled) await enable();
   else await disable();
+}
+
+export async function listenForShowRequest(onShow: () => void): Promise<() => void> {
+  return listen("orbis://show-dashboard", onShow);
 }
 
 export async function listenForTrayActions(onOpenSettings: () => void, onLayerChanged: (mode: WindowLayer) => void): Promise<() => void> {

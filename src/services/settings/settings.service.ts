@@ -6,7 +6,7 @@ import type { AppSettings, ThemeMode, WidgetConfiguration, WidgetInstance, Widge
 const store = isTauri() ? new LazyStore("settings.json") : null;
 const defaults: AppSettings = {
   theme: "system", widgetOpacity: 0.9, dashboardBackground: "", borderRadius: 18,
-  windowLayer: "normal", dockToTop: false, startMinimized: false, showInTaskbar: true, startWithWindows: false,
+  windowLayer: "normal", dockToTop: false, dockAutoHide: false, startMinimized: false, showInTaskbar: true, startWithWindows: false,
   columns: 3, widgets: [],
 };
 
@@ -52,6 +52,7 @@ export function normalizeSettings(value: unknown): AppSettings {
     borderRadius: typeof value.borderRadius === "number" ? Math.max(8, Math.min(32, value.borderRadius)) : 18,
     windowLayer,
     dockToTop: value.dockToTop === true,
+    dockAutoHide: value.dockAutoHide === true,
     startMinimized: value.startMinimized === true,
     showInTaskbar: value.showInTaskbar !== false,
     startWithWindows: value.startWithWindows === true,

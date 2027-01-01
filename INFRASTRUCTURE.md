@@ -27,6 +27,7 @@ Events (Rust to UI):
 | `orbis://system-metrics` | `SystemMetrics` | every 1 s, always |
 | `orbis://bluetooth-devices` | `BluetoothSnapshot` | about every 15 s while subscribed |
 | `orbis://open-settings` | none | tray Settings |
+| `orbis://show-dashboard` | none | tray Show Dashboard or Settings, second launch; expands an auto-hidden dock |
 | `orbis://layer-changed` | layer string | tray layer change, or fallback to normal |
 
 To add native data: define a serializable struct in Rust, mirror it in `widget.types.ts`, then add a command (on demand) or an emitting thread (continuous). For expensive polling, use a subscriber count as Bluetooth does.
@@ -39,7 +40,7 @@ App-defined commands need no capability entry. Plugin and core window APIs calle
 - **Bluetooth**: WinRT enumeration of connected classic and LE devices. Battery comes from `System.Devices.BatteryLife`, falling back to the GATT Battery Service. GATT reads block, so keep this on its own thread.
 - **Audio**: Core Audio through COM; each call opens a `ComApartment` guard. `VolumeWidget` polls every 2 s. Changing the default output uses the undocumented `IPolicyConfig` interface through a raw vtable (slot 13), so treat edits there with care and test on a real machine.
 - **Window layer**: `apply_layer` clears both flags before setting one. `ensure_topmost` then repeats the request as non-topmost followed by topmost: while another app is in front, Windows was observed dropping the first topmost request even though Tauri reports the flag as set. `LayerState` tracks the active layer for rollback. It is restored in Rust `setup` and again from `App.tsx`.
-- **Dock mode**: `set_dock_mode` saves the current bounds, removes the minimum size, resizing and shadow, and centers a 720px wide window at the top of its current monitor. The width is constant; only the height changes, driven by the UI. The dock follows the normal window layer setting, except while a tab panel is open: `set_dock_raised` then makes `apply_layer` use Top without changing `LayerState`. Setup re-docks at startup. The default and minimum sizes in `lib.rs` must match `tauri.conf.json`.
+- **Dock mode**: `set_dock_mode` saves the current bounds, removes the minimum size, resizing and shadow, and centers a 720px wide window at the top of its current monitor. The width is constant; only the height changes, driven by the UI. The dock follows the normal window layer setting, except while a tab panel, the auto-hidden bar or a toast is open: `set_dock_raised` then makes `apply_layer` use Top without changing `LayerState`. Setup re-docks at startup. The default and minimum sizes in `lib.rs` must match `tauri.conf.json`.
 - **Single instance**: `tauri-plugin-single-instance` must stay the first registered plugin. A second launch exits and brings the existing window forward, even if hidden or minimized. The lock is per app identifier.
 - **Tray and closing**: closing the window hides it; only tray "Exit Orbis" quits.
 
