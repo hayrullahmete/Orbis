@@ -15,7 +15,6 @@
     "core:window:allow-set-skip-taskbar",
     "core:window:allow-set-theme",
     "store:default",
-    "window-state:default",
-    "autostart:default"
+    "window-state:default"
   ]
 }

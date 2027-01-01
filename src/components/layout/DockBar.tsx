@@ -19,6 +19,7 @@ type Props = {
   noticeVisible: boolean;
   settingsOpen: boolean;
   onSettingsOpenChange: (open: boolean) => void;
+  onExit: () => void;
   onChange: (widgets: WidgetInstance[]) => void;
   children?: ReactNode;
 };
@@ -29,7 +30,7 @@ function isSelectOpen(): boolean {
   catch { return false; }
 }
 
-export function DockBar({ widgets, autoHide, onAutoHideChange, windowLayer, onCycleLayer, noticeVisible, settingsOpen, onSettingsOpenChange, onChange, children }: Props) {
+export function DockBar({ widgets, autoHide, onAutoHideChange, windowLayer, onCycleLayer, noticeVisible, settingsOpen, onSettingsOpenChange, onExit, onChange, children }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [configuringId, setConfiguringId] = useState<string | null>(null);
   // Starts open even with auto-hide on, so launching Orbis shows more than a strip.
@@ -202,6 +203,7 @@ export function DockBar({ widgets, autoHide, onAutoHideChange, windowLayer, onCy
       <button className="icon-button" title={`Window layer: ${layerLabel}`} aria-label={`Change window layer, now ${layerLabel}`} onClick={() => void cycleLayer()}><Icon name="layers" /></button>
       <button className="icon-button" title={autoHide ? "Keep the bar visible" : "Hide the bar automatically"} aria-label={autoHide ? "Keep the bar visible" : "Hide the bar automatically"} onClick={toggleAutoHide}><Icon name={autoHide ? "pin" : "hide"} /></button>
       <button className={`icon-button${settingsOpen ? " is-active" : ""}`} title="Settings" aria-label={settingsOpen ? "Close settings" : "Open settings"} onClick={toggleSettings}><Icon name="settings" /></button>
+      <button className="icon-button close-button" title="Exit Orbis" aria-label="Exit Orbis" onClick={onExit}><Icon name="exit" /></button>
     </header>}
     {/* Widgets stay mounted so live data is already there when a tab opens. */}
     {visibleWidgets.map((widget) => {

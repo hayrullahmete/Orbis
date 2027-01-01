@@ -62,6 +62,9 @@
   --tile-system: #0a7165;
   --tile-bluetooth: #6b46c8;
   --tile-volume: #b5440f;
+  --tile-network: #0f6a9a;
+  --tile-operations: #4f6a14;
+  --tile-os: #8a3a9e;
 }
 
 /* Colored theme: --tile fills the widget, --hue is its lighter step for icons on the background. */
@@ -70,6 +73,9 @@
 :root[data-theme="colored"] [data-widget="system-monitor"] { --tile: var(--tile-system); --hue: #4fd1bd; }
 :root[data-theme="colored"] [data-widget="bluetooth-devices"] { --tile: var(--tile-bluetooth); --hue: #b79bff; }
 :root[data-theme="colored"] [data-widget="volume"] { --tile: var(--tile-volume); --hue: #ffa066; }
+:root[data-theme="colored"] [data-widget="network"] { --tile: var(--tile-network); --hue: #63c4f5; }
+:root[data-theme="colored"] [data-widget="operations"] { --tile: var(--tile-operations); --hue: #b3d65c; }
+:root[data-theme="colored"] [data-widget="os-metrics"] { --tile: var(--tile-os); --hue: #e08ff2; }
 :root[data-theme="colored"] :is(.widget-card, .dock-panel) {
   --surface: var(--tile);
   --surface-hover: color-mix(in srgb, var(--tile) 84%, black);
@@ -105,7 +111,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .text-button { padding: 4px 0; border: 0; background: transparent; color: var(--text-secondary); font-size: 12px; }
 .text-button:hover { color: var(--text-primary); }
 .secondary-button { display: flex; align-items: center; gap: 6px; padding: 7px 12px 7px 9px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--text-secondary); font-size: 12px; transition: background 150ms ease, color 150ms ease; }
-.secondary-button:hover { background: var(--surface-hover); color: var(--text-primary); }
+.secondary-button:hover:not(:disabled) { background: var(--surface-hover); color: var(--text-primary); }
 .secondary-button svg { width: 13px; height: 13px; }
 .segmented-control { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 2px; padding: 3px; border-radius: 10px; background: var(--surface-hover); }
 .segmented-control button { padding: 6px 10px; border: 0; border-radius: 7px; background: transparent; color: var(--text-secondary); font-size: 12px; transition: background 150ms ease, color 150ms ease; }
@@ -202,14 +208,44 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .widget-setting + .widget-setting { margin-top: 12px; }
 .widget-setting input, .widget-setting textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-hover); color: var(--text-primary); font-size: 13px; resize: vertical; }
 
-.system-monitor { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px; margin: 0; }
-.system-metric { min-width: 0; }
-.system-metric dt { display: flex; align-items: center; gap: 4px; color: var(--text-secondary); font-size: 12px; white-space: nowrap; }
-.system-metric dt svg { width: 11px; height: 11px; }
-.system-metric dd { overflow: hidden; margin: 2px 0 8px; font-size: 22px; font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: -.02em; line-height: 1.25; white-space: nowrap; }
-.system-metric small, .volume-level small { margin-left: 3px; color: var(--text-secondary); font-size: 12px; font-weight: 400; letter-spacing: 0; }
-@container (min-width: 320px) { .system-monitor { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@container (min-width: 580px) { .system-monitor { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+/* Shared by the widgets that show readings. */
+.metric-grid { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px; margin: 0; }
+.metric { min-width: 0; }
+.metric dt { display: flex; align-items: center; gap: 4px; color: var(--text-secondary); font-size: 12px; white-space: nowrap; }
+.metric dt svg { width: 11px; height: 11px; }
+.metric dd { display: flex; overflow: hidden; align-items: baseline; justify-content: space-between; gap: 6px; margin: 2px 0 8px; font-size: 22px; font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: -.02em; line-height: 1.25; white-space: nowrap; }
+.metric small, .level-row small { margin-left: 3px; color: var(--text-secondary); font-size: 12px; font-weight: 400; letter-spacing: 0; }
+.metric-aside { color: var(--text-secondary); font-size: 13px; font-weight: 500; letter-spacing: 0; }
+.info-list { display: grid; width: 100%; gap: 10px; margin: 0; }
+.info-item { display: grid; min-width: 0; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 12px; }
+.info-item dt { color: var(--text-secondary); font-size: 12px; white-space: nowrap; }
+.info-item dd { display: grid; min-width: 0; gap: 1px; margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+.info-item dd > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.info-item dd > small { color: var(--text-secondary); font-size: 12px; font-weight: 400; white-space: normal; }
+.info-item.is-critical dd > span { color: var(--danger); }
+.widget-error { margin: 0; color: var(--danger); font-size: 12px; line-height: 1.4; }
+@container (min-width: 480px) {
+  .info-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .info-item { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; }
+  .info-item dd { font-size: 15px; text-align: left; }
+}
+
+@container (min-width: 480px) { .system-monitor { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.network-widget { display: grid; width: 100%; min-width: 0; gap: 16px; }
+
+.operations-widget { display: grid; width: 100%; min-width: 0; gap: 12px; }
+.operation-toggles { display: grid; gap: 2px 20px; }
+.operation-toggle { display: flex; min-width: 0; min-height: 32px; align-items: center; gap: 10px; }
+.operation-toggle:has(:enabled) { cursor: pointer; }
+.operation-toggle span { overflow: hidden; flex: 1; text-overflow: ellipsis; white-space: nowrap; }
+.operation-toggle svg, .operations-widget .level-row svg { width: 16px; height: 16px; flex: 0 0 auto; color: var(--text-secondary); }
+.operation-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.operation-buttons .secondary-button { justify-content: center; }
+@container (min-width: 480px) {
+  .operation-toggles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .operation-buttons { grid-template-columns: repeat(2, minmax(0, 160px)); }
+}
 
 .bluetooth-widget { display: flex; width: 100%; min-width: 0; align-self: stretch; flex-direction: column; justify-content: center; gap: 12px; }
 .bluetooth-device-list { max-height: 240px; overflow: auto; margin: 0; padding: 0; list-style: none; }
@@ -226,12 +262,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 
 .volume-widget { display: grid; width: 100%; min-width: 0; gap: 10px; }
-.volume-level { display: flex; align-items: center; gap: 10px; }
-.volume-level .icon-button { margin-left: -7px; }
-.volume-level .icon-button svg { width: 18px; height: 18px; }
-.volume-level strong { min-width: 46px; font-size: 18px; font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+.level-row { display: flex; align-items: center; gap: 10px; }
+.level-row .icon-button { margin-left: -7px; }
+.level-row .icon-button svg { width: 18px; height: 18px; }
+.level-row strong { min-width: 46px; font-size: 18px; font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
 .volume-widget.is-muted :is(.slider, strong) { opacity: .5; }
-.volume-error { margin: 0; color: var(--danger); font-size: 12px; line-height: 1.4; }
 
 /* Dock */
 :root[data-docked] body { min-width: 0; min-height: 0; overflow: hidden; }

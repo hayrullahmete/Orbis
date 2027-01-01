@@ -25,7 +25,7 @@ In the colored theme, elements with `data-widget="<type>"` get `--tile` (fill) a
 ## Layout
 
 - `.window-shell`: rounded, bordered window surface; the native window is transparent and undecorated.
-- `.topbar` (48px): `data-tauri-drag-region` area on the left; Add widget (opens the Dashboard settings), Settings, Minimize and Close to tray on the right. Buttons must stay outside the drag region.
+- `.topbar` (48px): `data-tauri-drag-region` area on the left; Add widget (opens the Dashboard settings), Settings, Exit, Minimize and Close to tray on the right. Buttons must stay outside the drag region.
 - `.dashboard-scroll`: the only scrolling area of the dashboard. The shell is fixed to the window height, so the top bar always stays visible.
 - `.dashboard-grid`: 1-4 columns from `--dashboard-columns`. Large widgets span 2 columns, or 1 when the user picks a single column (`data-columns="1"`), which also applies below the breakpoints; small, medium and large also set a minimum height. Cards in a row share the same height. Clock is always large.
 - Breakpoints: 980px limits the grid to 2 columns, 760px forces 1 column. The minimum window is 720x520. Widget layouts use container queries on `.widget-content` instead, because the same widget is shown in cards of any width and in the dock.
@@ -43,6 +43,7 @@ In the colored theme, elements with `data-widget="<type>"` get `--tile` (fill) a
 - Configuration is an inline form shown while `isConfiguring` (Clock, Welcome, Bluetooth). Keep options out of the normal view.
 - Cover the loading, empty, unavailable and error states. Show missing values as `—`, never as 0.
 - Widgets can be added more than once, so avoid fixed element ids.
+- Poll native data with `useVisiblePolling`: dock widgets stay mounted while hidden. `useSystemMetrics` provides the 1 s metrics event.
 
 ## Style details
 
@@ -53,5 +54,6 @@ In the colored theme, elements with `data-widget="<type>"` get `--tile` (fill) a
 - Scrollbars are thin and themed through global `::-webkit-scrollbar` rules; setting `scrollbar-width` or `scrollbar-color` would disable them.
 - Icons: add to `IconName` and `Icon.tsx` as 24x24 stroked SVG using `currentColor`. The app has no icon package.
 - Reuse `.icon-button`, `.text-button`, `.secondary-button`, `.segmented-control`, `.switch` (on a checkbox), `.select-field` (around a select), `.setting-row`, `.settings-group` and `.widget-setting`.
-- `Slider` is the only range input and `Meter` the only percentage bar (`src/components/common/`). Print the value next to a meter; `critical` turns it to `--danger`.
+- Readings use `Metric` inside `.metric-grid` for large numbers and `InfoItem` inside `.info-list` for text; `.level-row` is an icon, a slider and its value, and `.widget-error` an inline error.
+- `Slider` is the only range input (`onCommit` fires once a change ends) and `Meter` the only percentage bar (`src/components/common/`). Print the value next to a meter; `critical` turns it to `--danger`.
 - Icon-only buttons need `aria-label` and `title`. Focus rings come from the global `:focus-visible` rule; do not remove them.

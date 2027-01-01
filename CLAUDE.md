@@ -23,11 +23,11 @@ There are no tests, linter or formatter. Verify with the type-check, `cargo chec
 
 - `src/app/App.tsx`: owns all `AppSettings` state, startup restore, debounced save, title bar
 - `src/components/layout/`: `DashboardGrid` (cards, reorder, size), `SettingsPanel` (drawer), `DockBar` (replaces the grid when `dockToTop` is on)
-- `src/components/common/`: `Icon` (all inline SVG icons), `Slider`, `Meter`
+- `src/components/common/`: `Icon` (all inline SVG icons), `Slider`, `Meter`, `Metric` (large number), `InfoItem` (label and text)
 - `src/services/`: settings load/normalize/save; native window wrappers
-- `src/widgets/`: `types/widget.types.ts` (all shared types), `registry/widgetRegistry.ts`, `examples/` (the real widgets, despite the name)
+- `src/widgets/`: `types/widget.types.ts` (all shared types), `registry/widgetRegistry.ts`, `examples/` (the real widgets, despite the name), `hooks/` (live metrics, polling while visible)
 - `src/styles.css`: all styles
-- `src-tauri/src/lib.rs`: the entire native side
+- `src-tauri/src/lib.rs`: window, tray, metrics, audio and Bluetooth; `network.rs`, `operations.rs`, `updates.rs`, `sensors.rs` and `startup.rs` hold the rest
 
 ## Adding a widget
 
