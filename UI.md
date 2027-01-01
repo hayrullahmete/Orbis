@@ -37,7 +37,7 @@ In the colored theme, elements with `data-widget="<type>"` get `--tile` (fill) a
 
 ## Widgets
 
-`DashboardGrid` renders the card, its icon and title, and `.widget-actions`: drag handle, S/M/L size, edit and remove. The actions appear on hover, on keyboard focus and while configuring. A widget renders only its content.
+`DashboardGrid` renders the card, its icon and title, and `.widget-actions`: drag handle, S/M/L size, edit and remove. The actions appear on hover, on keyboard focus and while configuring, and are always visible on devices without hover. A widget renders only its content.
 
 - Reordering uses HTML5 drag and drop from the grip button; there is no keyboard alternative.
 - Configuration is an inline form shown while `isConfiguring` (Clock, Welcome, Bluetooth). Keep options out of the normal view.
@@ -46,7 +46,7 @@ In the colored theme, elements with `data-widget="<type>"` get `--tile` (fill) a
 
 ## Style details
 
-- Font: Segoe UI Variable. Body text is 12-13px and never below 11px; weights 400-600, 300 for the clock.
+- Font: Segoe UI Variable. Body text is 12-13px and never below 11px; weights 400-600, with 300 for the clock and 700 for today's date and the selected size.
 - Radii: 7-10px for controls, `--widget-radius` for cards, 16px for the window.
 - Live numbers use `font-variant-numeric: tabular-nums`.
 - Transitions are 150-200ms; `prefers-reduced-motion` is handled globally.

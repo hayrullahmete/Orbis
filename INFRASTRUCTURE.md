@@ -50,12 +50,12 @@ App-defined commands need no capability entry. Plugin and core window APIs calle
 - Pre-dock bounds: key `undockedBounds` in the same file, written by Rust only.
 - Window size and position: the window-state plugin (visibility is not restored).
 - WebView2 data: `%LOCALAPPDATA%\com.orbis.desktop\EBWebView`.
-- There is no settings version or migration; `normalizeSettings` replaces invalid values with defaults and drops unknown fields.
+- There is no settings version. `normalizeSettings` replaces invalid values with defaults and drops unknown fields. Its only migration is the theme: a stored `light` becomes `normal`, and `system` falls back to `dark`.
 - Dev and installed builds share the same identifier, hence the same settings and single-instance lock: quit the installed app from the tray before `tauri dev`, or the dev build exits at once. "Start with Windows" enabled from a dev run registers the debug executable.
 
 ## Build and release
 
 - `npm run tauri -- build` writes `src-tauri/target/release/bundle/nsis/Orbis_<version>_x64-setup.exe`. NSIS is the only target.
-- The version is repeated in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`; keep them equal.
+- The version is repeated in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, and in the lock files `package-lock.json` (twice) and `src-tauri/Cargo.lock`; keep them equal.
 - No CI, code signing or updater is configured.
 - `package-lock.json` and `Cargo.lock` are tracked. Adding a Win32/WinRT API usually needs a new feature flag on the `windows` crate.
